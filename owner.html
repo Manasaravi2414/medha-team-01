@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Owner Panel</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+</head>
+
+<body class="bg-gray-100">
+
+<div class="p-6">
+
+<h1 class="text-2xl font-bold mb-4">
+Owner Panel
+</h1>
+
+<div class="grid grid-cols-2 gap-6">
+
+<!-- Add Item -->
+<div class="bg-white p-6 rounded-xl shadow">
+
+<h2 class="text-xl font-semibold mb-4">
+Add Rental Item
+</h2>
+
+<input id="itemName" 
+type="text" 
+placeholder="Item name (Bike, Drill, Room)"
+class="w-full p-2 border rounded mb-3">
+
+<input id="itemLocation" 
+type="text" 
+placeholder="Location"
+class="w-full p-2 border rounded mb-3">
+
+<input id="itemPrice" 
+type="number" 
+placeholder="Base price"
+class="w-full p-2 border rounded mb-3">
+
+<select id="itemCategory"
+class="w-full p-2 border rounded mb-3">
+<option>Bike</option>
+<option>Room</option>
+<option>Tools</option>
+<option>Electronics</option>
+</select>
+
+<button onclick="suggestPrice()"
+class="bg-purple-500 text-white px-4 py-2 rounded mb-3 w-full">
+AI Suggest Price
+</button>
+
+<div id="aiPrice"
+class="text-green-600 font-semibold mb-3">
+</div>
+
+<button onclick="addItem()"
+class="bg-blue-500 text-white px-4 py-2 rounded w-full">
+Add Item
+</button>
+
+</div>
+
+<!-- Listed Items -->
+<div class="bg-white p-6 rounded-xl shadow">
+
+<h2 class="text-xl font-semibold mb-4">
+Your Items
+</h2>
+
+<div id="items"></div>
+
+</div>
+
+</div>
+
+<!-- Booking Requests -->
+<div class="bg-white p-6 rounded-xl shadow mt-6">
+
+<h2 class="text-xl font-semibold mb-4">
+Booking Requests
+</h2>
+
+<div id="bookings"></div>
+
+</div>
+
+</div>
+
+<script>
+
+let items = JSON.parse(localStorage.getItem("items")) || [];
+
+/* AI PRICE */
+function suggestPrice(){
+
+const price = parseInt(document.getElementById("itemPrice").value);
+const category = document.getElementById("itemCategory").value;
+
+if(!price){
+alert("Enter base price first");
+return;
+}
+
+let demandMultiplier = 1;
+
+if(category === "Bike") demandMultiplier = 1.2;
+if(category === "Room") demandMultiplier = 1.3;
+if(category === "Tools") demandMultiplier = 1.1;
+if(category === "Electronics") demandMultiplier = 1.25;
+
+const demand = Math.random() * 0.2;
+
+const aiPrice = Math.round(price * (demandMultiplier + demand));
+
+document.getElementById("aiPrice").innerText =
+"AI Suggested Price: ₹" + aiPrice;
+
+document.getElementById("itemPrice").value = aiPrice;
+
+}
+
+/* ADD ITEM */
+function addItem(){
+
+const name = document.getElementById("itemName").value;
+const location = document.getElementById("itemLocation").value;
+const price = document.getElementById("itemPrice").value;
+const category = document.getElementById("itemCategory").value;
+
+if(!name || !location || !price){
+alert("Fill all fields");
+return;
+}
+
+const item = {
+id: Date.now(),
+name,
+location,
+price,
+category,
+owner: "You",
+rating: 4.5
+};
+
+items.push(item);
+
+localStorage.setItem("items", JSON.stringify(items));
+
+renderItems();
+
+}
+
+/* RENDER ITEMS */
+function renderItems(){
+
+const container = document.getElementById("items");
+
+container.innerHTML = "";
+
+items.forEach(item => {
+
+container.innerHTML += `
+<div class="border p-3 rounded mb-2">
+<div class="font-semibold">${item.name}</div>
+<div class="text-sm text-gray-500">${item.location}</div>
+<div class="text-blue-600">₹${item.price}</div>
+</div>
+`;
+
+});
+
+}
+
+/* BOOKING SYSTEM */
+function renderBookings(){
+
+let bookings = JSON.parse(localStorage.getItem("bookings")) || [];
+
+const container = document.getElementById("bookings");
+
+container.innerHTML = "";
+
+bookings.forEach((b,index)=>{
+
+container.innerHTML += `
+<div class="border p-3 rounded mb-2">
+<div class="font-semibold">${b.item}</div>
+<div>₹${b.price}</div>
+<div class="text-orange-500">${b.status}</div>
+
+<button onclick="accept(${index})"
+class="bg-green-500 text-white px-2 py-1 mt-2 rounded">
+Accept
+</button>
+
+<button onclick="reject(${index})"
+class="bg-red-500 text-white px-2 py-1 mt-2 rounded ml-2">
+Reject
+</button>
+
+</div>
+`;
+
+});
+
+}
+
+function accept(i){
+let bookings = JSON.parse(localStorage.getItem("bookings"));
+bookings[i].status = "Accepted";
+localStorage.setItem("bookings", JSON.stringify(bookings));
+renderBookings();
+}
+
+function reject(i){
+let bookings = JSON.parse(localStorage.getItem("bookings"));
+bookings[i].status = "Rejected";
+localStorage.setItem("bookings", JSON.stringify(bookings));
+renderBookings();
+}
+
+renderItems();
+renderBookings();
+
+</script>
+
+</body>
+</html>
