@@ -1,62 +1,86 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>Owner Panel</title>
-
 <script src="https://cdn.tailwindcss.com"></script>
-
 </head>
 
 <body class="bg-gray-100">
 
 <div class="p-6">
 
-<h1 class="text-2xl font-bold mb-4">
-Owner Panel
-</h1>
+<h1 class="text-2xl font-bold mb-4">Owner Panel</h1>
 
-<div class="grid grid-cols-2 gap-6">
+<div class="bg-white p-4 rounded shadow mb-4">
 
-<!-- Add Item -->
-<div class="bg-white p-6 rounded-xl shadow">
-
-<h2 class="text-xl font-semibold mb-4">
-Add Rental Item
-</h2>
-
-<input id="itemName" 
-type="text" 
-placeholder="Item name (Bike, Drill, Room)"
-class="w-full p-2 border rounded mb-3">
-
-<input id="itemLocation" 
-type="text" 
-placeholder="Location"
-class="w-full p-2 border rounded mb-3">
-
-<input id="itemPrice" 
-type="number" 
-placeholder="Base price"
-class="w-full p-2 border rounded mb-3">
+<input id="itemName"
+class="w-full border p-2 mb-2"
+placeholder="Item name">
 
 <select id="itemCategory"
-class="w-full p-2 border rounded mb-3">
+class="w-full border p-2 mb-2">
 <option>Bike</option>
+<option>Car</option>
 <option>Room</option>
 <option>Tools</option>
 <option>Electronics</option>
+<option>Camera</option>
+<option>Laptop</option>
+<option>Sports</option>
+<option>Furniture</option>
+<option>Party Items</option>
+<option>Construction</option>
+<option>Travel</option>
 </select>
 
+<textarea id="itemDescription"
+class="w-full border p-2 mb-2"
+placeholder="Item description"></textarea>
+
+<input id="itemLocation"
+class="w-full border p-2 mb-2"
+placeholder="Location">
+
+<input id="itemPrice"
+class="w-full border p-2 mb-2"
+placeholder="Base Price">
+
+<!-- rental duration -->
+<label class="text-sm">Rental Duration</label>
+
+<select id="rentalType"
+class="w-full border p-2 mb-2">
+<option value="hour">Per Hour</option>
+<option value="day">Per Day</option>
+<option value="week">Per Week</option>
+<option value="month">Per Month</option>
+</select>
+
+<input id="duration"
+type="number"
+placeholder="Duration (example: 2)"
+class="w-full border p-2 mb-2">
+
+<label class="text-sm">Upload Image</label>
+
+<input type="file"
+id="itemImage"
+class="w-full border p-2 mb-2">
+
+<!-- AI price -->
+<div class="bg-yellow-50 p-3 rounded mb-2">
+
+<div class="font-semibold mb-2">
+AI Price Suggestion
+</div>
+
 <button onclick="suggestPrice()"
-class="bg-purple-500 text-white px-4 py-2 rounded mb-3 w-full">
-AI Suggest Price
+class="bg-purple-500 text-white px-3 py-1 rounded">
+Generate AI Price
 </button>
 
-<div id="aiPrice"
-class="text-green-600 font-semibold mb-3">
+<div id="aiPrice" class="mt-2 text-sm"></div>
+
 </div>
 
 <button onclick="addItem()"
@@ -66,167 +90,209 @@ Add Item
 
 </div>
 
-<!-- Listed Items -->
-<div class="bg-white p-6 rounded-xl shadow">
-
-<h2 class="text-xl font-semibold mb-4">
-Your Items
-</h2>
-
+<div class="bg-white p-4 rounded shadow mb-4">
+<h2 class="font-semibold mb-2">Your Items</h2>
 <div id="items"></div>
-
 </div>
 
-</div>
-
-<!-- Booking Requests -->
-<div class="bg-white p-6 rounded-xl shadow mt-6">
-
-<h2 class="text-xl font-semibold mb-4">
-Booking Requests
-</h2>
-
+<div class="bg-white p-4 rounded shadow">
+<h2 class="font-semibold mb-2">Booking Requests</h2>
 <div id="bookings"></div>
-
 </div>
 
 </div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase.js"></script>
 
 <script>
-
-let items = JSON.parse(localStorage.getItem("items")) || [];
 
 /* AI PRICE */
 function suggestPrice(){
 
-const price = parseInt(document.getElementById("itemPrice").value);
-const category = document.getElementById("itemCategory").value;
+const basePrice = parseFloat(itemPrice.value) || 0;
+const category = itemCategory.value;
+const location = itemLocation.value.toLowerCase();
 
-if(!price){
-alert("Enter base price first");
-return;
+const type = document.getElementById("rentalType").value;
+const duration = parseFloat(document.getElementById("duration").value) || 1;
+
+/* market reference */
+const market = {
+Bike: {hour:80,day:400,week:2000,month:6000},
+Car: {hour:300,day:1800,week:9000,month:25000},
+Electronics:{hour:50,day:300,week:1200,month:3500},
+Camera:{hour:120,day:700,week:3000,month:9000},
+Tools:{hour:40,day:200,week:800,month:2500}
+};
+
+let marketPrice = 0;
+
+if(market[category]){
+marketPrice = market[category][type] * duration;
+}else{
+marketPrice = basePrice * duration;
 }
 
-let demandMultiplier = 1;
+/* demand */
+let demand = Math.random()*0.15;
 
-if(category === "Bike") demandMultiplier = 1.2;
-if(category === "Room") demandMultiplier = 1.3;
-if(category === "Tools") demandMultiplier = 1.1;
-if(category === "Electronics") demandMultiplier = 1.25;
+/* location */
+let locationFactor = 0;
+if(location.includes("college")) locationFactor=0.12;
+if(location.includes("city")) locationFactor=0.08;
 
-const demand = Math.random() * 0.2;
+/* time */
+const hour = new Date().getHours();
+let timeFactor = (hour>=17 && hour<=21)?0.10:0;
 
-const aiPrice = Math.round(price * (demandMultiplier + demand));
+/* availability */
+let availability = Math.random()*0.08;
 
-document.getElementById("aiPrice").innerText =
-"AI Suggested Price: ₹" + aiPrice;
+/* AI base */
+let ai =
+basePrice * duration *
+(1 + demand + locationFactor + timeFactor - availability);
 
-document.getElementById("itemPrice").value = aiPrice;
+/* combine market */
+let finalPrice = (ai + marketPrice)/2;
+
+/* fairness */
+const min = marketPrice * 0.75;
+const max = marketPrice * 1.25;
+
+if(finalPrice < min) finalPrice = min;
+if(finalPrice > max) finalPrice = max;
+
+/* margin */
+finalPrice = finalPrice * 1.03;
+finalPrice = Math.round(finalPrice);
+
+document.getElementById("aiPrice").innerHTML = `
+AI Suggested Price: ₹${finalPrice}
+<br>
+<span class="text-xs text-gray-500">
+Market Avg: ₹${Math.round(marketPrice)}
+</span>
+`;
+
+itemPrice.value = finalPrice;
 
 }
 
 /* ADD ITEM */
 function addItem(){
 
-const name = document.getElementById("itemName").value;
-const location = document.getElementById("itemLocation").value;
-const price = document.getElementById("itemPrice").value;
-const category = document.getElementById("itemCategory").value;
+const name = itemName.value;
+const category = itemCategory.value;
+const description = itemDescription.value;
+const location = itemLocation.value;
+const price = itemPrice.value;
 
-if(!name || !location || !price){
-alert("Fill all fields");
-return;
-}
+const rentalType =
+document.getElementById("rentalType").value;
 
-const item = {
-id: Date.now(),
+const duration =
+document.getElementById("duration").value;
+
+const file =
+document.getElementById("itemImage").files[0];
+
+const reader = new FileReader();
+
+reader.onload = function(e){
+
+const image = e.target.result;
+
+const lat = 17 + Math.random();
+const lng = 78 + Math.random();
+
+firebase.database().ref("items").push({
 name,
+category,
+description,
 location,
 price,
-category,
-owner: "You",
-rating: 4.5
+rentalType,
+duration,
+image,
+lat,
+lng
+});
+
 };
 
-items.push(item);
-
-localStorage.setItem("items", JSON.stringify(items));
-
-renderItems();
+if(file) reader.readAsDataURL(file);
 
 }
 
-/* RENDER ITEMS */
-function renderItems(){
+/* LOAD ITEMS */
+firebase.database().ref("items").on("value",(snapshot)=>{
 
-const container = document.getElementById("items");
+const data=snapshot.val();
+items.innerHTML="";
 
-container.innerHTML = "";
+if(!data) return;
 
-items.forEach(item => {
+for(let id in data){
 
-container.innerHTML += `
-<div class="border p-3 rounded mb-2">
-<div class="font-semibold">${item.name}</div>
-<div class="text-sm text-gray-500">${item.location}</div>
-<div class="text-blue-600">₹${item.price}</div>
+const item=data[id];
+
+items.innerHTML+=`
+<div class="border p-2 mb-2">
+${item.name} - ${item.category}
+<br>
+₹${item.price} / ${item.rentalType}
 </div>
 `;
 
-});
-
 }
 
-/* BOOKING SYSTEM */
-function renderBookings(){
+});
 
-let bookings = JSON.parse(localStorage.getItem("bookings")) || [];
+/* BOOKINGS */
+firebase.database().ref("bookings").on("value",(snapshot)=>{
 
-const container = document.getElementById("bookings");
+const data=snapshot.val();
+bookings.innerHTML="";
 
-container.innerHTML = "";
+if(!data) return;
 
-bookings.forEach((b,index)=>{
+for(let id in data){
 
-container.innerHTML += `
-<div class="border p-3 rounded mb-2">
-<div class="font-semibold">${b.item}</div>
-<div>₹${b.price}</div>
-<div class="text-orange-500">${b.status}</div>
+const b=data[id];
 
-<button onclick="accept(${index})"
-class="bg-green-500 text-white px-2 py-1 mt-2 rounded">
+bookings.innerHTML+=`
+<div class="border p-3 mb-2">
+
+<div>Item: ${b.itemId}</div>
+<div>Status: ${b.status}</div>
+
+<button onclick="acceptBooking('${id}')"
+class="bg-green-500 text-white px-2 py-1 mt-2">
 Accept
 </button>
 
-<button onclick="reject(${index})"
-class="bg-red-500 text-white px-2 py-1 mt-2 rounded ml-2">
+<button onclick="rejectBooking('${id}')"
+class="bg-red-500 text-white px-2 py-1 mt-2 ml-2">
 Reject
 </button>
 
 </div>
 `;
 
+}
+
 });
 
+function acceptBooking(id){
+firebase.database().ref("bookings/"+id).update({status:"accepted"});
 }
 
-function accept(i){
-let bookings = JSON.parse(localStorage.getItem("bookings"));
-bookings[i].status = "Accepted";
-localStorage.setItem("bookings", JSON.stringify(bookings));
-renderBookings();
+function rejectBooking(id){
+firebase.database().ref("bookings/"+id).update({status:"rejected"});
 }
-
-function reject(i){
-let bookings = JSON.parse(localStorage.getItem("bookings"));
-bookings[i].status = "Rejected";
-localStorage.setItem("bookings", JSON.stringify(bookings));
-renderBookings();
-}
-
-renderItems();
-renderBookings();
 
 </script>
 

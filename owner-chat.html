@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Owner Panel</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100">
+
+<div class="p-6">
+
+<h1 class="text-2xl font-bold mb-4">Owner Panel</h1>
+
+<!-- Add Item -->
+<div class="bg-white p-4 rounded shadow mb-4">
+
+<input id="itemName" class="w-full border p-2 mb-2" placeholder="Item name">
+<input id="itemLocation" class="w-full border p-2 mb-2" placeholder="Location">
+<input id="itemPrice" class="w-full border p-2 mb-2" placeholder="Price">
+
+<button onclick="addItem()"
+class="bg-blue-500 text-white px-4 py-2 rounded w-full">
+Add Item
+</button>
+
+</div>
+
+<!-- Items -->
+<div class="bg-white p-4 rounded shadow mb-4">
+<h2 class="font-semibold mb-2">Your Items</h2>
+<div id="items"></div>
+</div>
+
+<!-- Bookings -->
+<div class="bg-white p-4 rounded shadow">
+<h2 class="font-semibold mb-2">Booking Requests</h2>
+<div id="bookings"></div>
+</div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase.js"></script>
+
+<script>
+
+/* ADD ITEM */
+function addItem(){
+
+const name = itemName.value;
+const location = itemLocation.value;
+const price = itemPrice.value;
+
+const lat = 17 + Math.random();
+const lng = 78 + Math.random();
+
+firebase.database().ref("items").push({
+name,
+location,
+price,
+lat,
+lng
+});
+
+}
+
+/* LOAD ITEMS */
+firebase.database().ref("items").on("value",(snapshot)=>{
+
+const data=snapshot.val();
+items.innerHTML="";
+
+if(!data) return;
+
+for(let id in data){
+const item=data[id];
+
+items.innerHTML+=`
+<div class="border p-2 mb-2">
+${item.name} - ₹${item.price}
+</div>
+`;
+}
+
+});
+
+/* LOAD BOOKINGS */
+firebase.database().ref("bookings").on("value",(snapshot)=>{
+
+const data=snapshot.val();
+bookings.innerHTML="";
+
+if(!data) return;
+
+for(let id in data){
+
+const b=data[id];
+
+bookings.innerHTML+=`
+<div class="border p-3 mb-2">
+
+<div>Item: ${b.itemId}</div>
+<div>Status: ${b.status}</div>
+
+<button onclick="acceptBooking('${id}')"
+class="bg-green-500 text-white px-2 py-1 mt-2">
+Accept
+</button>
+
+<button onclick="rejectBooking('${id}')"
+class="bg-red-500 text-white px-2 py-1 mt-2 ml-2">
+Reject
+</button>
+
+</div>
+`;
+}
+
+});
+
+/* ACCEPT */
+function acceptBooking(id){
+
+firebase.database().ref("bookings/"+id).update({
+status:"accepted"
+});
+
+firebase.database().ref("notifications").push({
+text:"✅ Booking accepted by owner",
+time:Date.now()
+});
+
+}
+
+/* REJECT */
+function rejectBooking(id){
+
+firebase.database().ref("bookings/"+id).update({
+status:"rejected"
+});
+
+firebase.database().ref("notifications").push({
+text:"❌ Booking rejected",
+time:Date.now()
+});
+
+}
+
+</script>
+
+</body>
+</html>

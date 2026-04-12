@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Admin Panel</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+</head>
+
+<body class="bg-gray-100">
+
+<div class="p-6">
+
+<h1 class="text-2xl font-bold mb-4">
+Admin Panel
+</h1>
+
+<div class="grid md:grid-cols-2 gap-6">
+
+<!-- Items -->
+<div class="bg-white p-4 rounded-xl shadow">
+
+<h2 class="font-semibold mb-3">
+All Rental Items
+</h2>
+
+<div id="items"></div>
+
+</div>
+
+<!-- Bookings -->
+<div class="bg-white p-4 rounded-xl shadow">
+
+<h2 class="font-semibold mb-3">
+All Bookings
+</h2>
+
+<div id="bookings"></div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const items = JSON.parse(localStorage.getItem("items")) || [];
+const bookings = JSON.parse(localStorage.getItem("bookings")) || [];
+
+/* ITEMS */
+const itemsDiv = document.getElementById("items");
+
+items.forEach((item,index)=>{
+
+itemsDiv.innerHTML += `
+<div class="border p-2 mb-2 rounded">
+<div class="font-semibold">${item.name}</div>
+<div>₹${item.price}</div>
+
+<button onclick="removeItem(${index})"
+class="bg-red-500 text-white px-2 py-1 mt-2 rounded">
+Remove
+</button>
+
+</div>
+`;
+
+});
+
+/* BOOKINGS */
+const bookingDiv = document.getElementById("bookings");
+
+bookings.forEach(b=>{
+
+bookingDiv.innerHTML += `
+<div class="border p-2 mb-2 rounded">
+<div class="font-semibold">${b.item}</div>
+<div>₹${b.price}</div>
+<div>${b.status}</div>
+</div>
+`;
+
+});
+
+/* REMOVE */
+function removeItem(i){
+
+items.splice(i,1);
+
+localStorage.setItem("items", JSON.stringify(items));
+
+location.reload();
+
+}
+
+</script>
+
+</body>
+</html>

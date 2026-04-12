@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Payment</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+
+</head>
+
+<body class="bg-gray-100">
+
+<div class="p-6 max-w-md mx-auto">
+
+<h1 class="text-xl font-bold mb-4">Payment</h1>
+
+<div class="bg-white p-4 rounded shadow mb-4">
+<canvas id="qr"></canvas>
+</div>
+
+<button onclick="confirmPayment()"
+class="bg-green-500 text-white px-4 py-2 rounded w-full">
+Payment Done
+</button>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase.js"></script>
+
+<script>
+
+const itemId = localStorage.getItem("selectedItem");
+
+QRCode.toCanvas(document.getElementById("qr"),
+"upi://pay?pa=demo@upi&pn=SmartRental&am=100");
+
+/* confirm payment with GPS end */
+function confirmPayment(){
+
+navigator.geolocation.getCurrentPosition(pos=>{
+
+firebase.database().ref("bookings").push({
+itemId:itemId,
+status:"completed",
+endLat:pos.coords.latitude,
+endLng:pos.coords.longitude,
+time:Date.now()
+});
+
+firebase.database().ref("notifications").push({
+text:"💳 Payment completed",
+time:Date.now()
+});
+
+alert("Payment successful");
+
+location.href="dashboard.html";
+
+});
+
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Login</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gradient-to-br from-blue-100 to-purple-200 min-h-screen flex items-center justify-center">
+
+<div class="bg-white p-8 rounded-2xl shadow-xl w-[380px]">
+
+<h1 class="text-2xl font-bold mb-2 text-center">
+Smart Rental Platform
+</h1>
+
+<p class="text-gray-500 text-center mb-6">
+Login to continue
+</p>
+
+<input id="email"
+type="email"
+placeholder="Email"
+class="w-full border p-2 mb-3 rounded">
+
+<input id="password"
+type="password"
+placeholder="Password"
+class="w-full border p-2 mb-3 rounded">
+
+<select id="role"
+class="w-full border p-2 mb-4 rounded">
+<option value="">Select Role</option>
+<option value="owner">Owner</option>
+<option value="tenant">Tenant</option>
+</select>
+
+<button onclick="login()"
+class="w-full bg-blue-500 text-white p-3 rounded-lg mb-3">
+Login
+</button>
+
+<button onclick="signup()"
+class="w-full bg-green-500 text-white p-3 rounded-lg">
+Create Account
+</button>
+
+<div id="error"
+class="text-red-500 text-sm mt-3 text-center"></div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="firebase.js"></script>
+
+<script>
+
+function login(){
+
+const email = document.getElementById("email").value.trim();
+const password = document.getElementById("password").value.trim();
+const role = document.getElementById("role").value;
+
+/* validation */
+if(!email){
+show("Enter email");
+return;
+}
+
+if(!password){
+show("Enter password");
+return;
+}
+
+if(!role){
+show("Select role");
+return;
+}
+
+/* firebase login */
+firebase.auth()
+.signInWithEmailAndPassword(email,password)
+.then(()=>{
+
+localStorage.setItem("userRole",role);
+
+/* force verification */
+window.location.href="security.html";
+
+})
+.catch((error)=>{
+show("Invalid login credentials");
+});
+
+}
+
+function signup(){
+
+const email = document.getElementById("email").value.trim();
+const password = document.getElementById("password").value.trim();
+const role = document.getElementById("role").value;
+
+if(!email || !password || !role){
+show("Fill all fields");
+return;
+}
+
+firebase.auth()
+.createUserWithEmailAndPassword(email,password)
+.then(()=>{
+
+localStorage.setItem("userRole",role);
+window.location.href="security.html";
+
+})
+.catch(()=>{
+show("Signup failed");
+});
+
+}
+
+function show(msg){
+document.getElementById("error").innerText = msg;
+}
+
+</script>
+
+</body>
+</html>

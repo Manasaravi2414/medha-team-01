@@ -1,23 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Nearby Rentals Map</title>
+<title>Smart Rental Map</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<style>
-#map {
-height: 500px;
-width: 100%;
-}
-</style>
 
 </head>
 
@@ -25,40 +16,229 @@ width: 100%;
 
 <div class="p-4">
 
-<h1 class="text-2xl font-bold mb-3">
-Nearby Rentals Map
-</h1>
+<div class="flex justify-between mb-3">
+<h1 class="text-xl font-bold">Smart Rental Map</h1>
 
-<div id="map"></div>
+<button onclick="history.back()"
+class="bg-gray-800 text-white px-3 py-1 rounded">
+Back
+</button>
+</div>
+
+<!-- Filters -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+
+<input id="search"
+placeholder="Search"
+class="border p-2 rounded">
+
+<select id="category"
+class="border p-2 rounded">
+<option value="">All</option>
+<option>Bike</option>
+<option>Room</option>
+<option>Tools</option>
+<option>Electronics</option>
+</select>
+
+<input id="price"
+type="number"
+placeholder="Max price"
+class="border p-2 rounded">
+
+<button onclick="resetMap()"
+class="bg-gray-500 text-white rounded">
+Reset
+</button>
 
 </div>
 
+<div id="map" class="h-[550px] rounded shadow"></div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase.js"></script>
+
 <script>
 
-const items = JSON.parse(localStorage.getItem("items")) || [];
+let userLat=17.385;
+let userLng=78.486;
 
-// Hyderabad default center (works anywhere)
-const map = L.map('map').setView([17.3850, 78.4867], 13);
+/* get real gps */
+navigator.geolocation.getCurrentPosition(pos=>{
+userLat=pos.coords.latitude;
+userLng=pos.coords.longitude;
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-maxZoom: 19
+map.setView([userLat,userLng],13);
+
+L.marker([userLat,userLng])
+.addTo(map)
+.bindPopup("📍 You are here");
+
+L.circle([userLat,userLng],{
+radius:5000,
+color:"blue",
+fillOpacity:0.05
 }).addTo(map);
 
-// add markers
-items.forEach(item => {
+});
 
-const lat = 17.3850 + (Math.random() - 0.5) * 0.05;
-const lng = 78.4867 + (Math.random() - 0.5) * 0.05;
+/* map */
+const map=L.map('map').setView([userLat,userLng],13);
 
-L.marker([lat, lng])
-.addTo(map)
-.bindPopup(`
-<b>${item.name}</b><br>
-₹${item.price}<br>
-${item.location}
-`);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+maxZoom:19
+}).addTo(map);
+
+let markers=[];
+let allItems=[];
+
+/* distance */
+function distance(lat,lng){
+return Math.sqrt(
+Math.pow(lat-userLat,2)+
+Math.pow(lng-userLng,2)
+)*111;
+}
+
+/* marker color */
+function getColor(price){
+if(price<200) return "green";
+if(price<500) return "orange";
+return "red";
+}
+
+/* load items */
+firebase.database().ref("items").on("value",snap=>{
+
+const data=snap.val();
+allItems=[];
+
+for(let id in data){
+allItems.push({id,...data[id]});
+}
+
+render(allItems);
 
 });
+
+/* render */
+function render(items){
+
+markers.forEach(m=>map.removeLayer(m));
+markers=[];
+
+let bounds=[];
+
+items.forEach(item=>{
+
+const dist=distance(item.lat,item.lng).toFixed(2);
+
+const marker=L.circleMarker(
+[item.lat,item.lng],
+{
+radius:8,
+color:getColor(item.price),
+fillOpacity:0.8
+}
+).addTo(map);
+
+marker.bindPopup(`
+<div style="min-width:160px">
+
+<div style="font-weight:bold">
+${item.name}
+</div>
+
+<div>📍 ${item.location}</div>
+
+<div style="color:green">
+₹${item.price}
+</div>
+
+<div style="font-size:12px">
+${dist} km away
+</div>
+
+<button onclick="rent('${item.id}')"
+style="
+margin-top:5px;
+background:#22c55e;
+color:white;
+padding:4px;
+width:100%;
+border-radius:4px">
+Rent
+</button>
+
+</div>
+`);
+
+markers.push(marker);
+bounds.push([item.lat,item.lng]);
+
+});
+
+/* auto fit */
+if(bounds.length){
+map.fitBounds(bounds);
+}
+
+}
+
+/* filter */
+document.getElementById("search").oninput=applyFilter;
+document.getElementById("category").onchange=applyFilter;
+document.getElementById("price").oninput=applyFilter;
+
+function applyFilter(){
+
+const search=searchInput();
+const category=categoryInput();
+const price=priceInput();
+
+const filtered=allItems.filter(item=>{
+
+if(search && !item.name.toLowerCase().includes(search))
+return false;
+
+if(category && item.category!==category)
+return false;
+
+if(price && item.price>price)
+return false;
+
+return true;
+
+});
+
+render(filtered);
+
+}
+
+function searchInput(){
+return document.getElementById("search").value.toLowerCase();
+}
+
+function categoryInput(){
+return document.getElementById("category").value;
+}
+
+function priceInput(){
+return document.getElementById("price").value;
+}
+
+function resetMap(){
+render(allItems);
+}
+
+/* rent */
+function rent(id){
+localStorage.setItem("selectedItem",id);
+location.href="chat.html";
+}
 
 </script>
 

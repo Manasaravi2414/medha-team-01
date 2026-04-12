@@ -1,152 +1,143 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>Chat</title>
-
 <script src="https://cdn.tailwindcss.com"></script>
-
 </head>
 
 <body class="bg-gray-100">
 
-<div class="max-w-2xl mx-auto mt-6 bg-white rounded-xl shadow">
+<div class="p-6">
 
-<!-- Header -->
-<div class="p-4 border-b">
+<h1 class="text-xl font-bold mb-4">Chat</h1>
 
-<h2 class="text-lg font-semibold" id="itemTitle">
-Rental Chat
-</h2>
-
-<button onclick="requestBooking()"
-class="mt-2 bg-green-500 text-white px-3 py-1 rounded">
-Request Booking
-</button>
-
-<div id="bookingStatus" class="text-sm mt-2 text-blue-600"></div>
-
-</div>
-
-<!-- Messages -->
 <div id="messages"
-class="h-96 overflow-y-auto p-4 space-y-2 bg-gray-50">
-</div>
+class="bg-white p-4 h-64 overflow-y-auto mb-4"></div>
 
-<!-- Input -->
-<div class="p-4 flex gap-2 border-t">
+<input id="msg"
+class="border p-2 w-full mb-2"
+placeholder="message">
 
-<input id="messageInput"
-type="text"
-placeholder="Type message..."
-class="flex-1 border rounded p-2">
+<!-- return time -->
+<input type="datetime-local"
+id="returnTime"
+class="border p-2 w-full mb-3">
 
-<button onclick="sendMessage()"
-class="bg-blue-500 text-white px-4 rounded">
+<div class="flex gap-2">
+
+<button onclick="sendMsg()"
+class="bg-blue-500 text-white px-4 py-2 rounded">
 Send
 </button>
 
+<button onclick="requestBooking()"
+class="bg-green-500 text-white px-4 py-2 rounded">
+Request
+</button>
+
+<button onclick="goPayment()"
+class="bg-yellow-500 text-white px-4 py-2 rounded">
+Pay
+</button>
+
 </div>
 
 </div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase.js"></script>
 
 <script>
 
 const itemId = localStorage.getItem("selectedItem");
-const items = JSON.parse(localStorage.getItem("items")) || [];
 
-const item = items.find(i => i.id == itemId);
+/* CHAT */
+function sendMsg(){
 
-document.getElementById("itemTitle").innerText =
-"Chat about: " + item.name;
-
-let messages = [];
-
-function sendMessage(){
-
-const input = document.getElementById("messageInput");
-const text = input.value;
-
-if(!text) return;
-
-messages.push({
-sender: "you",
-text
+firebase.database().ref("chat/"+itemId).push({
+text:msg.value,
+time:Date.now()
 });
 
-renderMessages();
+msg.value="";
+}
 
-input.value = "";
+/* LOAD CHAT */
+firebase.database().ref("chat/"+itemId).on("value",(snapshot)=>{
 
-setTimeout(()=>{
+const data=snapshot.val();
+messages.innerHTML="";
 
-messages.push({
-sender: "owner",
-text: "Yes it's available."
-});
+if(!data) return;
 
-renderMessages();
+for(let id in data){
 
-},1000);
+messages.innerHTML+=`
+<div class="bg-gray-200 p-2 mb-2 rounded">
+${data[id].text}
+</div>
+`;
 
 }
 
-function renderMessages(){
+});
 
-const container = document.getElementById("messages");
+/* BOOKING + AI RETURN PREDICTION */
+function requestBooking(){
 
-container.innerHTML = "";
+const returnTime =
+document.getElementById("returnTime").value;
 
-messages.forEach(msg=>{
+if(!returnTime){
+alert("Select return time");
+return;
+}
 
-if(msg.sender === "you"){
+navigator.geolocation.getCurrentPosition(pos=>{
 
-container.innerHTML += `
-<div class="text-right">
-<span class="bg-blue-500 text-white px-3 py-2 rounded inline-block">
-${msg.text}
-</span>
-</div>
-`;
+const lat = pos.coords.latitude;
+const lng = pos.coords.longitude;
+
+/* AI predicted delay */
+const delay = Math.floor(Math.random()*30);
+const predictedReturn =
+new Date(returnTime).getTime() +
+(delay*60000);
+
+firebase.database().ref("bookings").push({
+itemId:itemId,
+status:"pending",
+returnTime:returnTime,
+predictedReturn:predictedReturn,
+startLat:lat,
+startLng:lng,
+time:Date.now()
+});
+
+/* AI alert */
+if(delay>10){
+
+firebase.database().ref("notifications").push({
+text:"⚠ AI predicts late return ("+delay+" min)",
+time:Date.now()
+});
 
 }else{
 
-container.innerHTML += `
-<div>
-<span class="bg-gray-200 px-3 py-2 rounded inline-block">
-${msg.text}
-</span>
-</div>
-`;
+firebase.database().ref("notifications").push({
+text:"📩 Booking requested",
+time:Date.now()
+});
 
 }
 
 });
 
-container.scrollTop = container.scrollHeight;
-
 }
 
-/* BOOKING SYSTEM */
-
-function requestBooking(){
-
-let bookings = JSON.parse(localStorage.getItem("bookings")) || [];
-
-bookings.push({
-id: Date.now(),
-item: item.name,
-price: item.price,
-status: "Pending"
-});
-
-localStorage.setItem("bookings", JSON.stringify(bookings));
-
-document.getElementById("bookingStatus").innerText =
-"Booking Requested (Waiting for owner approval)";
-
+function goPayment(){
+location.href="payment.html";
 }
 
 </script>

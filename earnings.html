@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Earnings</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+</head>
+
+<body class="bg-gray-100">
+
+<div class="p-6">
+
+<div class="flex justify-between mb-4">
+
+<h1 class="text-2xl font-bold">
+Earnings Dashboard
+</h1>
+
+<button onclick="history.back()"
+class="bg-gray-700 text-white px-3 py-1 rounded">
+Back
+</button>
+
+</div>
+
+<div class="bg-white p-6 rounded shadow mb-4">
+
+<div class="text-lg font-semibold">
+Total Earnings: ₹<span id="total">0</span>
+</div>
+
+</div>
+
+<div id="list"></div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase.js"></script>
+
+<script>
+
+let total = 0;
+
+firebase.database().ref("bookings").on("value",(snapshot)=>{
+
+const data = snapshot.val();
+const container = document.getElementById("list");
+
+container.innerHTML="";
+total = 0;
+
+for(let id in data){
+
+const booking = data[id];
+
+if(booking.status==="accepted"){
+
+firebase.database().ref("items/"+booking.itemId)
+.once("value",(snap)=>{
+
+const item = snap.val();
+
+if(!item) return;
+
+const price = parseInt(item.price);
+
+total += price;
+
+container.innerHTML += `
+<div class="bg-white p-3 mb-2 rounded shadow">
+${item.name} — ₹${price}
+</div>
+`;
+
+document.getElementById("total").innerText = total;
+
+});
+
+}
+
+}
+
+});
+
+</script>
+
+</body>
+</html>

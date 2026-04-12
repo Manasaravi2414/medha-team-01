@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Booking History</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+</head>
+
+<body class="bg-gray-100">
+
+<div class="p-6">
+
+<div class="flex justify-between mb-4">
+
+<h1 class="text-2xl font-bold">
+Booking History
+</h1>
+
+<button onclick="goBack()"
+class="bg-gray-700 text-white px-3 py-1 rounded">
+Back
+</button>
+
+</div>
+
+<div id="history"></div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase.js"></script>
+
+<script>
+
+firebase.auth().onAuthStateChanged(function(user){
+if(!user){
+window.location.href="login.html";
+}
+});
+
+/* LOAD BOOKINGS */
+firebase.database().ref("bookings").on("value",(snapshot)=>{
+
+const data = snapshot.val();
+const container = document.getElementById("history");
+
+container.innerHTML="";
+
+for(let id in data){
+
+const b = data[id];
+
+container.innerHTML += `
+<div class="bg-white p-4 rounded shadow mb-3">
+
+<div class="font-semibold">
+Item: ${b.itemId}
+</div>
+
+<div class="text-gray-600">
+Status: ${b.status}
+</div>
+
+</div>
+`;
+
+}
+
+});
+
+function goBack(){
+window.history.back();
+}
+
+</script>
+
+</body>
+</html>

@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>Dashboard</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
@@ -14,66 +13,141 @@
 
 <div class="p-6">
 
-<h1 class="text-2xl font-bold mb-4">
-Dashboard
-</h1>
+<!-- Header -->
+<div class="flex justify-between mb-4">
 
-<div id="content"></div>
+<h1 class="text-2xl font-bold">Dashboard</h1>
+
+<div class="flex items-center gap-3">
+
+<div onclick="location.href='notifications.html'"
+class="relative cursor-pointer text-xl">
+
+🔔
+
+<span id="notifCount"
+class="absolute -top-2 -right-2 bg-red-500 text-white text-xs px-1 rounded">
+0
+</span>
 
 </div>
+
+<button onclick="logout()"
+class="bg-red-500 text-white px-3 py-1 rounded">
+Logout
+</button>
+
+</div>
+
+</div>
+
+<!-- Role content -->
+<div id="content"></div>
+
+<!-- AI Trust Score -->
+<div class="bg-white p-3 rounded shadow mt-3">
+AI Trust Score: <span id="trustScore">--</span>%
+</div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase.js"></script>
 
 <script>
 
-const role = localStorage.getItem("userRole");
+/* verification lock */
+if(localStorage.getItem("verified")!=="true"){
+location.href="security.html";
+}
 
+/* auth check */
+firebase.auth().onAuthStateChanged(user=>{
+if(!user){
+location.href="login.html";
+}
+});
+
+/* role UI */
+const role = localStorage.getItem("userRole");
 const content = document.getElementById("content");
 
-if(role === "owner"){
+/* OWNER */
+if(role==="owner"){
+content.innerHTML=`
 
-content.innerHTML = `
-<div class="bg-white p-6 rounded-xl shadow">
-<h2 class="text-xl font-semibold">Owner Dashboard</h2>
-<p class="text-gray-500 mt-2">Manage your rental items</p>
-
-<button onclick="window.location.href='owner.html'"
-class="mt-4 bg-blue-500 text-white px-4 py-2 rounded">
-Go to Owner Panel
+<button onclick="location.href='owner.html'"
+class="bg-blue-500 text-white px-4 py-2 rounded w-full mb-2">
+Owner Panel
 </button>
-</div>
-`;
 
+<button onclick="location.href='earnings.html'"
+class="bg-green-600 text-white px-4 py-2 rounded w-full mb-2">
+Earnings
+</button>
+
+<button onclick="location.href='notifications.html'"
+class="bg-yellow-500 text-white px-4 py-2 rounded w-full">
+Notifications
+</button>
+
+`;
 }
 
-else if(role === "tenant"){
+/* TENANT */
+if(role==="tenant"){
+content.innerHTML=`
 
-content.innerHTML = `
-<div class="bg-white p-6 rounded-xl shadow">
-<h2 class="text-xl font-semibold">Tenant Dashboard</h2>
-<p class="text-gray-500 mt-2">Find nearby rentals</p>
-
-<button onclick="window.location.href='tenant.html'"
-class="mt-4 bg-green-500 text-white px-4 py-2 rounded">
+<button onclick="location.href='tenant.html'"
+class="bg-blue-500 text-white px-4 py-2 rounded w-full mb-2">
 Find Rentals
 </button>
-</div>
-`;
 
-}
-
-else{
-
-content.innerHTML = `
-<div class="bg-red-100 p-6 rounded-xl">
-No role selected. Go back.
-<br><br>
-<button onclick="window.location.href='index.html'"
-class="bg-black text-white px-4 py-2 rounded">
-Back
+<button onclick="location.href='history.html'"
+class="bg-gray-800 text-white px-4 py-2 rounded w-full mb-2">
+Booking History
 </button>
-</div>
-`;
 
+<button onclick="location.href='notifications.html'"
+class="bg-yellow-500 text-white px-4 py-2 rounded w-full">
+Notifications
+</button>
+
+`;
 }
+
+/* logout */
+function logout(){
+firebase.auth().signOut();
+localStorage.clear();
+location.href="login.html";
+}
+
+/* notification counter */
+firebase.database().ref("notifications").on("value",(snapshot)=>{
+
+const data = snapshot.val();
+const count = data ? Object.keys(data).length : 0;
+
+document.getElementById("notifCount").innerText = count;
+
+});
+
+/* AI TRUST SCORE */
+firebase.database().ref("trust").limitToLast(1)
+.on("value",snap=>{
+
+const data = snap.val();
+if(!data) return;
+
+for(let id in data){
+document.getElementById("trustScore").innerText =
+data[id].score;
+}
+
+});
 
 </script>
 
